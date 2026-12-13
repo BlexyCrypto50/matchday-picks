@@ -1,0 +1,3 @@
+# the deploy scripts rewrite this module path to gno.land/r/<your-g1-address>/matchday
+module = "gno.land/r/matchday/matchday"
+gno = "0.9"
