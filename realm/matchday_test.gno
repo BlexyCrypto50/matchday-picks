@@ -343,3 +343,17 @@ func TestAPI(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(Render("api/player/"+alice.String()), `"matchId":1,"home":2,"away":1,"points":3`))
 	uassert.Equal(t, `{"error":"not found"}`, Render("api/bogus"))
 }
+
+// the same batch scripts/add-fixtures.sh builds from fixtures/week17.csv
+func TestWeek17Fixtures(cur realm, t *testing.T) {
+	reset()
+	testing.SetRealm(testing.NewUserRealm(adminAddr))
+	batch := "Brentford|Newcastle United|1797683400;AFC Bournemouth|Coventry City|1797692400;Leeds United|Fulham|1797692400;Manchester City|Hull City|1797692400;Nottingham Forest|Everton|1797692400;Liverpool|Tottenham Hotspur|1797701400;Brighton & Hove Albion|Ipswich Town|1797775200;Sunderland|Crystal Palace|1797775200;Arsenal|Manchester United|1797784200;Chelsea|Aston Villa|1797883200"
+	ids := AddMatches(cross(cur), 17, batch)
+	uassert.Equal(t, "1,2,3,4,5,6,7,8,9,10", ids)
+	ms := weekMatches(17)
+	urequire.Equal(t, 10, len(ms))
+	uassert.Equal(t, "Brentford", ms[0].home)
+	uassert.Equal(t, "Brighton & Hove Albion", ms[6].home)
+	uassert.Equal(t, "Aston Villa", ms[9].away)
+}
