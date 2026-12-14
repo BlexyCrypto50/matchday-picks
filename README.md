@@ -6,6 +6,15 @@ pick a scoreline for each match before kickoff. an exact score earns **3 points*
 
 nothing is staked and nothing is paid out. it costs players only the gas for a pick.
 
+## try it
+
+- **site:** https://matchday-picks.vercel.app (picks are signed with the [adena](https://adena.app) wallet)
+- **realm on gnoweb:** https://onyx.testnets.gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday
+- **realm path:** `gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday`
+- **network:** onyx testnet, chain id `onyx-1`
+
+premier league matchweek 17 (dec 19 to 21) is loaded. connect adena, pick a scoreline and lock it in before kickoff.
+
 ## what's in here
 
 ```
