@@ -3,11 +3,18 @@ import { connect, hasAdena, sendPick } from "./adena";
 import { chain } from "./chain";
 import { config, gnowebUrl } from "./config";
 import { demoStandings, demoSummary, demoWeek } from "./demo";
-import { countdown, shortAddr } from "./format";
+import { shortAddr } from "./format";
 import type { Match, PlayerPick, Standing, Summary, Week } from "./types";
 import { Leaderboard } from "./components/Leaderboard";
 import { MatchCard } from "./components/MatchCard";
 import { Ticker } from "./components/Ticker";
+import { Marquee } from "./components/Marquee";
+import { LiveCountdown } from "./components/LiveCountdown";
+import { Scrub, Words } from "./components/Words";
+import { Ball } from "./components/Ball";
+import type { CSSProperties } from "react";
+
+const d = (i: number) => ({ "--i": i }) as CSSProperties;
 
 type Toast = { text: string; tone: "ok" | "err" } | null;
 
@@ -87,11 +94,11 @@ export function App() {
     }
   }
 
-  async function onPick(m: Match, home: number, away: number) {
+  async function onPick(m: Match, home: number, away: number): Promise<boolean> {
     if (!config.live) {
       setMyPicks((p) => ({ ...p, [m.id]: { matchId: m.id, home, away, points: 0, scored: false } }));
       setToast({ text: "example mode: this pick stays in your browser until the realm is live", tone: "ok" });
-      return;
+      return true;
     }
     let addr = me;
     try {
@@ -102,8 +109,10 @@ export function App() {
       await sendPick(addr, m.id, home, away);
       setToast({ text: `pick saved on chain: ${m.home} ${home}–${away} ${m.away}`, tone: "ok" });
       await Promise.all([refresh(), loadMine(addr)]);
+      return true;
     } catch (e) {
       setToast({ text: e instanceof Error ? e.message : String(e), tone: "err" });
+      return false;
     }
   }
 
@@ -120,6 +129,7 @@ export function App() {
 
   return (
     <>
+      <div className="scroll-progress" aria-hidden="true" />
       <nav className="nav" aria-label="main">
         <a href="#top" className="brand">
           <span className="brand-mark" aria-hidden="true" />
@@ -134,7 +144,7 @@ export function App() {
         {me ? (
           <span className="btn btn-ghost btn-sm num">{shortAddr(me)}</span>
         ) : (
-          <button className="btn btn-ink btn-sm" onClick={onConnect} disabled={!config.live}
+          <button className="btn btn-ink btn-sm" data-magnet="" onClick={onConnect} disabled={!config.live}
             title={config.live ? "" : "the wallet connects once the realm is live"}>
             {adenaReady || !config.live ? "connect wallet" : "get adena"}
           </button>
@@ -144,55 +154,75 @@ export function App() {
       <main id="top">
         <section className="hero">
           <div className="hero-frame">
-            <div className="hero-pitch" aria-hidden="true" />
-            <div className="hero-copy reveal">
-              {config.live ? (
-                <span className="pill pill-live"><i className="live-dot" /> live on {config.network}</span>
-              ) : (
-                <span className="pill pill-outline">example data · realm not deployed yet</span>
-              )}
-              <h1>
-                call the score.<br />
-                <em>beat</em> the crowd.
+            <div className="hero-pitch" aria-hidden="true">
+              <svg className="pitch-lines" viewBox="0 0 520 520" preserveAspectRatio="xMidYMid meet">
+                <circle cx="260" cy="260" r="200" pathLength="1" />
+                <circle cx="260" cy="260" r="6" className="spotdot" />
+              </svg>
+            </div>
+            <div className="hero-balls" aria-hidden="true">
+              <span className="float f1"><Ball /></span>
+              <span className="float f2"><Ball /></span>
+              <span className="float f3"><Ball /></span>
+            </div>
+            <div className="hero-copy">
+              <span className="in-up" style={d(0)}>
+                {config.live ? (
+                  <span className="pill pill-live pill-glow"><i className="live-dot" /> live on {config.network}</span>
+                ) : (
+                  <span className="pill pill-outline">example data · realm not deployed yet</span>
+                )}
+              </span>
+              <h1 className="split is-in">
+                <Words parts={["call the score.", <br key="br" />, "*beat* the crowd."]} start={1} />
               </h1>
-              <p className="lede">
+              <p className="lede in-up" style={d(7)}>
                 a free football prediction league on gno.land. pick the scoreline before kickoff.
                 exact score scores <b>3</b>, the right result scores <b>1</b>. picks lock on chain at kickoff.
               </p>
-              <div className="hero-cta">
-                <a href="#fixtures" className="btn btn-ink">make your picks</a>
-                <a href="#how" className="btn btn-ghost">how scoring works</a>
+              <div className="hero-cta in-up" style={d(8)}>
+                <a href="#fixtures" className="btn btn-ink btn-shine" data-magnet="">
+                  make your picks <span className="arrow" aria-hidden="true">↓</span>
+                </a>
+                <a href="#how" className="btn btn-ghost" data-magnet="">how scoring works</a>
               </div>
-              <ul className="trust">
+              <ul className="trust in-up" style={d(9)}>
                 <li>free to play</li>
                 <li>no tokens staked</li>
                 <li>scored by a gno realm</li>
               </ul>
             </div>
             {featured && (
-              <div className="hero-card reveal">
-                <span className="hero-card-label small muted">most picked this week</span>
-                <MatchCard match={featured} now={now} featured />
+              <div className="hero-card-wrap in-up" style={d(5)}>
+                <div className="hero-card" data-tilt="8">
+                  <span className="hero-card-label small muted"><i className="live-dot live-dot-sm" /> most picked this week</span>
+                  <MatchCard match={featured} now={now} featured />
+                </div>
               </div>
             )}
+            <a href="#fixtures" className="scroll-hint" aria-label="scroll to the fixtures">
+              <span className="mouse" aria-hidden="true"><i /></span> scroll
+            </a>
           </div>
         </section>
 
-        <section className="stats reveal" aria-label="league numbers">
-          <div className="stat">
+        <Marquee matches={matches} />
+
+        <section className="stats" aria-label="league numbers">
+          <div className="stat" data-reveal="" style={d(0)}>
             <span className="stat-num num"><Ticker value={summary?.players ?? 0} /></span>
             <span className="stat-label">players</span>
           </div>
-          <div className="stat">
+          <div className="stat" data-reveal="" style={d(1)}>
             <span className="stat-num num"><Ticker value={summary?.picks ?? 0} /></span>
             <span className="stat-label">picks made</span>
           </div>
-          <div className="stat">
-            <span className="stat-num num">{summary?.matches ?? 0}</span>
+          <div className="stat" data-reveal="" style={d(2)}>
+            <span className="stat-num num"><Ticker value={summary?.matches ?? 0} /></span>
             <span className="stat-label">matches</span>
           </div>
-          <div className="stat">
-            <span className="stat-num num">{nextLock ? countdown(nextLock - now) : "—"}</span>
+          <div className="stat" data-reveal="" style={d(3)}>
+            <span className="stat-num num">{nextLock ? <LiveCountdown to={nextLock} /> : "—"}</span>
             <span className="stat-label">until the next lock</span>
           </div>
         </section>
@@ -206,8 +236,8 @@ export function App() {
         <section id="fixtures" className="section">
           <div className="section-head">
             <div>
-              <span className="eyebrow">matchweek {week?.week ?? "…"}{week?.label ? ` · ${week.label}` : ""}</span>
-              <h2>this week's <em>fixtures</em></h2>
+              <span className="eyebrow" data-reveal="">matchweek {week?.week ?? "…"}{week?.label ? ` · ${week.label}` : ""}</span>
+              <h2 className="split" data-reveal=""><Words parts={["this week's *fixtures*"]} /></h2>
             </div>
             {summary && summary.weeks.length > 1 && (
               <div className="tabs" role="tablist" aria-label="matchweeks">
@@ -226,8 +256,8 @@ export function App() {
             </p>
           )}
           <div className="grid">
-            {matches.map((m) => (
-              <MatchCard key={m.id} match={m} now={now} mine={myPicks[m.id]} onPick={onPick} />
+            {matches.map((m, i) => (
+              <MatchCard key={m.id} match={m} now={now} mine={myPicks[m.id]} onPick={onPick} index={i} />
             ))}
             {week && matches.length === 0 && <p className="muted">no fixtures yet for this week.</p>}
           </div>
@@ -236,14 +266,14 @@ export function App() {
         <section id="table" className="section">
           <div className="section-head">
             <div>
-              <span className="eyebrow">leaderboard</span>
-              <h2>the <em>table</em></h2>
+              <span className="eyebrow" data-reveal="">leaderboard</span>
+              <h2 className="split" data-reveal=""><Words parts={["the *table*"]} /></h2>
             </div>
             {myRow && (
               <span className="pill pill-accent">you're <b className="num">#{myRow.rank}</b> on <b className="num">{myRow.points}</b> pts</span>
             )}
           </div>
-          <div className="card table-card">
+          <div className="card table-card" data-reveal="">
             <Leaderboard rows={standings} me={me} limit={10} />
           </div>
           {config.live && (
@@ -252,29 +282,31 @@ export function App() {
         </section>
 
         <section id="how" className="dark">
-          <span className="eyebrow eyebrow-dark">how it works</span>
-          <h2>three steps. <em>zero</em> stakes.</h2>
-          <ol className="steps">
-            <li>
+          <span className="eyebrow eyebrow-dark" data-reveal="">how it works</span>
+          <h2 className="split" data-reveal=""><Words parts={["three steps. *zero* stakes."]} /></h2>
+          <Scrub className="scrub"
+            text="no tokens, no odds, no bookmaker. just you, your read of the game, and a gno realm that keeps everyone honest. call it right and climb the table." />
+          <ol className="steps" data-reveal="">
+            <li style={d(0)}>
               <span className="step-num num">01</span>
               <h3>pick the scoreline</h3>
               <p>choose a score for any open match. change it as often as you like until kickoff.</p>
             </li>
-            <li>
+            <li style={d(1)}>
               <span className="step-num num">02</span>
               <h3>picks lock at kickoff</h3>
               <p>the realm uses the chain's block time, so nobody can sneak a pick in after the whistle.</p>
             </li>
-            <li>
+            <li style={d(2)}>
               <span className="step-num num">03</span>
               <h3>the table updates</h3>
               <p>after full time the result goes on chain and every pick is scored at once.</p>
             </li>
           </ol>
           <div className="scoring">
-            <div><span className="num big">3</span><span>exact score</span></div>
-            <div><span className="num big">1</span><span>right result</span></div>
-            <div><span className="num big">0</span><span>tokens at stake</span></div>
+            <div data-reveal="" style={d(0)}><span className="num big"><Ticker value={3} /></span><span>exact score</span></div>
+            <div data-reveal="" style={d(1)}><span className="num big"><Ticker value={1} /></span><span>right result</span></div>
+            <div data-reveal="" style={d(2)}><span className="num big">0</span><span>tokens at stake</span></div>
           </div>
         </section>
       </main>
@@ -285,11 +317,13 @@ export function App() {
           <a href={gnowebUrl("rules")} target="_blank" rel="noreferrer">rules on gnoweb ↗</a>
           <span className="muted">built on gno.land</span>
         </div>
-        <div className="wordmark" aria-hidden="true">matchday</div>
+        <div className="wordmark" aria-hidden="true" data-reveal="">
+          {"matchday".split("").map((ch, i) => <span key={i} style={d(i)}>{ch}</span>)}
+        </div>
       </footer>
 
       {toast && (
-        <div className={`toast toast-${toast.tone}`} role="status">{toast.text}</div>
+        <div className={`toast toast-${toast.tone}`} role="status" key={toast.text}>{toast.text}</div>
       )}
     </>
   );

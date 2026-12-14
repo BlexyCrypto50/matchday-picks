@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { burst } from "../motion";
 import { countdown, kickoffText } from "../format";
 import type { Match, PlayerPick } from "../types";
 import { Crest } from "./Crest";
@@ -9,11 +10,14 @@ interface Props {
   match: Match;
   now: number;
   mine?: PlayerPick;
-  onPick?: (m: Match, home: number, away: number) => Promise<void>;
+  onPick?: (m: Match, home: number, away: number) => Promise<boolean | void>;
   featured?: boolean;
+  index?: number;
 }
 
-export function MatchCard({ match, now, mine, onPick, featured }: Props) {
+export function MatchCard({ match, now, mine, onPick, featured, index = 0 }: Props) {
+  const btn = useRef<HTMLButtonElement>(null);
+  const [justSaved, setJustSaved] = useState(false);
   const [home, setHome] = useState(mine?.home ?? 1);
   const [away, setAway] = useState(mine?.away ?? 1);
   const [busy, setBusy] = useState(false);
@@ -32,14 +36,26 @@ export function MatchCard({ match, now, mine, onPick, featured }: Props) {
     if (!onPick) return;
     setBusy(true);
     try {
-      await onPick(match, home, away);
+      const ok = await onPick(match, home, away);
+      if (ok && btn.current) {
+        const r = btn.current.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2);
+        setJustSaved(true);
+        setTimeout(() => setJustSaved(false), 1600);
+      }
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <article className={`card match${featured ? " match-featured" : ""}`}>
+    <article
+      className={`card match${featured ? " match-featured" : ""}${justSaved ? " is-saved" : ""}`}
+      data-reveal={featured ? undefined : ""}
+      data-spot=""
+      style={{ "--i": index % 6 } as CSSProperties}
+    >
+      <span className="spot" aria-hidden="true" />
       <header className="match-head">
         <span className="match-time">{kickoffText(match.kickoff)}</span>
         <span className={`pill pill-${state.tone}`}>{state.text}</span>
@@ -91,8 +107,8 @@ export function MatchCard({ match, now, mine, onPick, featured }: Props) {
           </span>
         )}
         {open && onPick && (
-          <button className="btn btn-ink btn-sm" onClick={submit} disabled={busy || !changed}>
-            {busy ? "check your wallet…" : mine ? (changed ? "update pick" : "pick saved") : "lock in pick"}
+          <button ref={btn} className={`btn btn-ink btn-sm${busy ? " is-busy" : ""}`} onClick={submit} disabled={busy || !changed}>
+            {busy ? <><i className="spinner" aria-hidden="true" /> check your wallet…</> : mine ? (changed ? "update pick" : <><i className="tick" aria-hidden="true" /> pick saved</>) : "lock in pick"}
           </button>
         )}
       </footer>

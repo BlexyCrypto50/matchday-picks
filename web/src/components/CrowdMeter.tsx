@@ -13,7 +13,9 @@ export function CrowdMeter({ match }: { match: Match }) {
     <div className="meter" aria-label={`the crowd says: ${parts.map((p) => `${p.label} ${p.value}%`).join(", ")}`}>
       <div className="meter-bar">
         {parts.map((p) => (
-          <span key={p.key} className={`meter-seg meter-${p.key}`} style={{ flexGrow: Math.max(p.value, 2) }} />
+          <span key={p.key} className={`meter-seg meter-${p.key}`} style={{ flexGrow: Math.max(p.value, 2) }}>
+            <i />
+          </span>
         ))}
       </div>
       <div className="meter-legend">
