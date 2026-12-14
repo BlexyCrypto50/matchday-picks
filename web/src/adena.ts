@@ -3,6 +3,7 @@
 import { config } from "./config";
 
 interface AdenaResponse<T = unknown> {
+  code?: number;
   status: "success" | "failure";
   type: string;
   message: string;
@@ -13,6 +14,7 @@ interface Adena {
   AddEstablish(name: string): Promise<AdenaResponse>;
   GetAccount(): Promise<AdenaResponse<{ address: string; chainId: string }>>;
   SwitchNetwork(chainId: string): Promise<AdenaResponse>;
+  AddNetwork(net: { chainId: string; chainName: string; rpcUrl: string }): Promise<AdenaResponse>;
   DoContract(tx: {
     messages: { type: string; value: Record<string, unknown> }[];
     gasFee: number;
@@ -31,38 +33,72 @@ export function hasAdena(): boolean {
   return typeof window !== "undefined" && !!window.adena;
 }
 
-export async function connect(): Promise<string> {
+function wallet(): Adena {
   const adena = window.adena;
   if (!adena) throw new Error("install the adena wallet to play");
-  await adena.AddEstablish("matchday picks");
-  let acct = await adena.GetAccount();
-  if (acct.status !== "success") throw new Error(acct.message || "could not read your wallet");
-  if (acct.data.chainId !== config.chainId) {
-    await adena.SwitchNetwork(config.chainId);
-    acct = await adena.GetAccount();
+  return adena;
+}
+
+async function account(adena: Adena) {
+  const acct = await adena.GetAccount();
+  if (acct.status !== "success") {
+    throw new Error(acct.message ? `adena: ${acct.message.toLowerCase()}` : "unlock adena and try again");
   }
-  return acct.data.address;
+  return acct.data;
+}
+
+// ensureNetwork makes sure adena is on the same chain as the realm. it asks
+// adena to switch, and adds the network first if adena doesn't know it yet.
+async function ensureNetwork(adena: Adena): Promise<string> {
+  let acct = await account(adena);
+  if (acct.chainId === config.chainId) return acct.address;
+
+  let sw = await adena.SwitchNetwork(config.chainId);
+  if (sw.status !== "success" && typeof adena.AddNetwork === "function") {
+    await adena.AddNetwork({ chainId: config.chainId, chainName: config.chainName, rpcUrl: config.rpc });
+    sw = await adena.SwitchNetwork(config.chainId);
+  }
+  acct = await account(adena);
+  if (acct.chainId !== config.chainId) {
+    throw new Error(`switch adena to ${config.chainName} (${config.chainId}) and try again`);
+  }
+  return acct.address;
+}
+
+export async function connect(): Promise<string> {
+  const adena = wallet();
+  const est = await adena.AddEstablish("matchday picks");
+  // ALREADY_CONNECTED comes back as a failure, which is fine.
+  if (est.status !== "success" && est.type !== "ALREADY_CONNECTED") {
+    throw new Error(est.message ? `adena: ${est.message.toLowerCase()}` : "adena did not connect");
+  }
+  return ensureNetwork(adena);
 }
 
 async function call(caller: string, func: string, args: string[]): Promise<string | undefined> {
-  const adena = window.adena;
-  if (!adena) throw new Error("install the adena wallet to play");
+  const adena = wallet();
+  const addr = await ensureNetwork(adena);
+  if (addr !== caller) throw new Error("adena switched accounts: connect again");
   const res = await adena.DoContract({
     messages: [
       {
         type: "/vm.m_call",
-        value: { caller, send: "", pkg_path: config.realm, func, args },
+        value: { caller, send: "", max_deposit: "", pkg_path: config.realm, func, args },
       },
     ],
+    // a pick costs well under this; the same limits load the fixtures on testnet.
     gasFee: 1000000,
-    gasWanted: 10000000,
+    gasWanted: 20000000,
     memo: "",
   });
   if (res.status !== "success") throw new Error(res.message || "the wallet did not send it");
   return res.data?.hash;
 }
 
+// the realm takes the match id as a string and the two scores as ints.
+export const pickArgs = (matchId: number, home: number, away: number) => [String(matchId), String(home), String(away)];
+
 export const sendPick = (caller: string, matchId: number, home: number, away: number) =>
-  call(caller, "Pick", [String(matchId), String(home), String(away)]);
+  call(caller, "Pick", pickArgs(matchId, home, away));
 
 export const sendName = (caller: string, name: string) => call(caller, "SetName", [name]);
