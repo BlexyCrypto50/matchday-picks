@@ -31,12 +31,13 @@ export function Ticker({ value }: { value: number }) {
       setShown(value);
       return;
     }
-    const start = performance.now();
+    let start = 0;
     const begin = from.current;
     const dur = 1100;
     let raf = 0;
     const step = (t: number) => {
-      const k = Math.min(1, (t - start) / dur);
+      if (!start) start = t;
+      const k = Math.min(1, Math.max(0, (t - start) / dur));
       const eased = 1 - Math.pow(1 - k, 4);
       setShown(Math.round(begin + (value - begin) * eased));
       if (k < 1) raf = requestAnimationFrame(step);
