@@ -12,6 +12,7 @@ nothing is staked and nothing is paid out. it costs players only the gas for a p
 - **realm on gnoweb:** https://onyx.testnets.gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday
 - **realm path:** `gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday`
 - **network:** onyx testnet, chain id `onyx-1`
+- **admin dashboard:** https://matchday-picks.vercel.app/#/admin (anyone can look, only the admin can change things)
 
 premier league matchweek 17 (dec 19 to 21) is loaded. connect adena, pick a scoreline and lock it in before kickoff.
 
@@ -19,7 +20,9 @@ premier league matchweek 17 (dec 19 to 21) is loaded. connect adena, pick a scor
 
 ```
 realm/      the gno realm: state, scoring, admin calls, gnoweb pages, json api, tests
-scripts/    deploy the realm, load fixtures and enter results with your own gnokey
+scripts/    deploy the realm, load fixtures and enter results with your own gnokey,
+            plus auto-scores.mjs, the job that enters full-time scores
+.github/    the auto scores workflow (runs every 10 minutes on github actions)
 fixtures/   premier league matchweek 17 (dec 19 to 21) as csv
 web/        the frontend (vite, react, typescript), deployed on vercel
 docs/       the design direction
@@ -96,6 +99,46 @@ npm run dev
 with `VITE_REALM_PATH` empty the site shows clearly labelled example data. reads go through a small vercel edge function (`web/api/rpc.ts`) that only forwards realm render queries. picks are signed in the player's adena wallet.
 
 on vercel, set `VITE_REALM_PATH` and `VITE_NETWORK` (`testnet` or `mainnet`) and redeploy.
+
+## live scores and team crests
+
+the site reads espn's public premier league scoreboard through `web/api/live.ts` (no key or signup). while a match is on, its card shows the live score and minute; after full time it shows the score until the result is on chain. live scores are display only: points come from the on-chain result.
+
+club crests come from the same source, matched by team name in `web/src/teams.ts`. if a crest can't load, the card shows the team's initials. crests are the clubs' trademarks and are shown only to identify the teams.
+
+## admin dashboard
+
+open `#/admin` on the site. it shows each fixture's on-chain state next to the live feed, and lets the admin enter or correct a result, move or void a match, add a fixture, set the current week and title a week.
+
+every action can be done two ways:
+
+- **adena:** connect adena with the admin address and press the button.
+- **gnokey:** press "gnokey command", copy it, and run it in your terminal (type your key name in the box first).
+
+## auto scores
+
+`.github/workflows/auto-scores.yml` runs every 10 minutes. it reads the realm's fixtures, checks espn's scoreboard, and sends `SetResult` for every match espn marks as full time. it never overwrites a result already on chain, and leaves postponed or abandoned matches to the admin (the run summary lists them).
+
+without a key it only checks and lists what it would send. to let it sign, give it its own key, limited by a gno **session** to this realm only:
+
+```
+gnokey add matchday-bot                 # write down the 24 words it shows; keep them private
+gnokey list                             # copy matchday-bot's "pub: gpub1..." value
+
+gnokey maketx session create \
+  -pubkey <matchday-bot gpub1...> \
+  -allow-paths vm/exec:gno.land/r/<your address>/matchday \
+  -spend-limit 30000000ugnot -spend-period 2592000 -expires-at 4w \
+  -gas-fee 1000000ugnot -gas-wanted 20000000 \
+  -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 \
+  mykey
+```
+
+`mykey` is the realm's admin key. the session lets the bot key call this realm as the admin and nothing else, pay at most 30 gnot of gas in 30 days from the admin's balance, and it stops after 4 weeks. revoke it any time with `gnokey maketx session revoke`.
+
+then on github: **settings → secrets and variables → actions → new repository secret**, name `GNO_BOT_MNEMONIC`, value the 24 words. the next run signs on its own. for another realm or mainnet, add repository variables `MATCHDAY_REALM` and `MATCHDAY_NETWORK` (`mainnet`).
+
+run it by hand: `REALM_PATH=gno.land/r/<addr>/matchday node scripts/auto-scores.mjs` (add `--send` to sign with your local `matchday-bot` key).
 
 ## license
 

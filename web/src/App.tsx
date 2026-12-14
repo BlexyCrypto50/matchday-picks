@@ -13,6 +13,7 @@ import { LiveCountdown } from "./components/LiveCountdown";
 import { Scrub, Words } from "./components/Words";
 import { Ball } from "./components/Ball";
 import type { CSSProperties } from "react";
+import { useLive } from "./live";
 
 const d = (i: number) => ({ "--i": i }) as CSSProperties;
 
@@ -126,6 +127,7 @@ export function App() {
     return open.length ? Math.min(...open) : 0;
   }, [matches, now]);
   const myRow = standings.find((s) => s.address === me);
+  const { events: live } = useLive(matches, now);
 
   return (
     <>
@@ -196,7 +198,7 @@ export function App() {
               <div className="hero-card-wrap in-up" style={d(5)}>
                 <div className="hero-card" data-tilt="8">
                   <span className="hero-card-label small muted"><i className="live-dot live-dot-sm" /> most picked this week</span>
-                  <MatchCard match={featured} now={now} featured />
+                  <MatchCard match={featured} now={now} featured live={live[featured.id]} />
                 </div>
               </div>
             )}
@@ -257,7 +259,7 @@ export function App() {
           )}
           <div className="grid">
             {matches.map((m, i) => (
-              <MatchCard key={m.id} match={m} now={now} mine={myPicks[m.id]} onPick={onPick} index={i} />
+              <MatchCard key={m.id} match={m} now={now} mine={myPicks[m.id]} onPick={onPick} index={i} live={live[m.id]} />
             ))}
             {week && matches.length === 0 && <p className="muted">no fixtures yet for this week.</p>}
           </div>
@@ -315,6 +317,7 @@ export function App() {
         <div className="footer-links">
           <a href={config.repo} target="_blank" rel="noreferrer">source on github ↗</a>
           <a href={gnowebUrl("rules")} target="_blank" rel="noreferrer">rules on gnoweb ↗</a>
+          <a href="#/admin">admin</a>
           <span className="muted">built on gno.land</span>
         </div>
         <div className="wordmark" aria-hidden="true" data-reveal="">

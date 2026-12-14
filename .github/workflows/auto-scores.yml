@@ -1,0 +1,73 @@
+# auto scores: every 10 minutes, check espn's public scoreboard against the
+# realm and enter the final score of every finished match.
+#
+# without the GNO_BOT_MNEMONIC secret it only checks and lists what it would
+# send. see the readme, "auto scores", for setting up the bot key.
+name: auto scores
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-scores
+  cancel-in-progress: false
+
+env:
+  NETWORK: ${{ vars.MATCHDAY_NETWORK || 'testnet' }}
+  REALM_PATH: ${{ vars.MATCHDAY_REALM || 'gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday' }}
+  GNO_VERSION: v1.8.1
+  HAS_KEY: ${{ secrets.GNO_BOT_MNEMONIC != '' }}
+
+jobs:
+  scores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: check the feed against the chain
+        id: plan
+        run: node scripts/auto-scores.mjs
+
+      - name: restore gnokey
+        if: steps.plan.outputs.todo != '0' && env.HAS_KEY == 'true'
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/gnobin
+          key: gnokey-${{ env.GNO_VERSION }}
+
+      - uses: actions/setup-go@v5
+        if: steps.plan.outputs.todo != '0' && env.HAS_KEY == 'true' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          go-version: "1.25"
+
+      - name: build gnokey
+        if: steps.plan.outputs.todo != '0' && env.HAS_KEY == 'true' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/gnobin
+          git clone -q --depth 1 -b "$GNO_VERSION" https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-src"
+          cd "$RUNNER_TEMP/gno-src" && go build -o ~/gnobin/gnokey ./gno.land/cmd/gnokey
+
+      - name: enter the final scores
+        if: steps.plan.outputs.todo != '0' && env.HAS_KEY == 'true'
+        env:
+          GNO_BOT_MNEMONIC: ${{ secrets.GNO_BOT_MNEMONIC }}
+        run: |
+          export GNOKEY="$HOME/gnobin/gnokey" GNOKEY_HOME="$RUNNER_TEMP/gnokeys" KEY_NAME=matchday-bot
+          export KEY_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$KEY_PASSWORD"
+          printf '%s\n%s\n%s\n' "$GNO_BOT_MNEMONIC" "$KEY_PASSWORD" "$KEY_PASSWORD" \
+            | "$GNOKEY" add -home "$GNOKEY_HOME" -insecure-password-stdin --recover "$KEY_NAME" > /dev/null 2>&1
+          unset GNO_BOT_MNEMONIC
+          node scripts/auto-scores.mjs --send
+          rm -rf "$GNOKEY_HOME"

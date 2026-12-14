@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import { burst } from "../motion";
 import { countdown, kickoffText } from "../format";
 import type { Match, PlayerPick } from "../types";
+import { isOff, type LiveEvent } from "../live";
 import { Crest } from "./Crest";
 import { CrowdMeter } from "./CrowdMeter";
 import { Stepper } from "./Stepper";
@@ -13,9 +14,10 @@ interface Props {
   onPick?: (m: Match, home: number, away: number) => Promise<boolean | void>;
   featured?: boolean;
   index?: number;
+  live?: LiveEvent;
 }
 
-export function MatchCard({ match, now, mine, onPick, featured, index = 0 }: Props) {
+export function MatchCard({ match, now, mine, onPick, featured, index = 0, live }: Props) {
   const btn = useRef<HTMLButtonElement>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [home, setHome] = useState(mine?.home ?? 1);
@@ -24,8 +26,14 @@ export function MatchCard({ match, now, mine, onPick, featured, index = 0 }: Pro
   const open = match.status === "scheduled" && now < match.kickoff;
   const final = match.status === "final";
 
+  // the feed's score shows while a match is on and until its result is on chain.
+  const feed = !final && match.status !== "void" && live && live.state !== "pre" && live.homeGoals !== null ? live : undefined;
+
   let state: { text: string; tone: string };
   if (final) state = { text: "full time", tone: "ink" };
+  else if (live && isOff(live) && match.status === "scheduled") state = { text: live.status.replace("STATUS_", "").toLowerCase(), tone: "muted" };
+  else if (feed?.state === "in") state = { text: `live · ${feed.detail.toLowerCase()}`, tone: "live" };
+  else if (feed?.completed) state = { text: "full time · settling on chain", tone: "ink" };
   else if (match.status === "void") state = { text: "void", tone: "muted" };
   else if (!open) state = { text: "locked", tone: "muted" };
   else state = { text: `locks in ${countdown(match.kickoff - now)}`, tone: "accent" };
@@ -58,7 +66,10 @@ export function MatchCard({ match, now, mine, onPick, featured, index = 0 }: Pro
       <span className="spot" aria-hidden="true" />
       <header className="match-head">
         <span className="match-time">{kickoffText(match.kickoff)}</span>
-        <span className={`pill pill-${state.tone}`}>{state.text}</span>
+        <span className={`pill pill-${state.tone}`}>
+          {state.tone === "live" && <i className="live-dot live-dot-sm" />}
+          {state.text}
+        </span>
       </header>
 
       <div className="match-teams">
@@ -69,6 +80,10 @@ export function MatchCard({ match, now, mine, onPick, featured, index = 0 }: Pro
         {final ? (
           <div className="score num">
             {match.homeGoals}<span>–</span>{match.awayGoals}
+          </div>
+        ) : feed ? (
+          <div className={`score num score-feed${feed.state === "in" ? " is-live" : ""}`} title="from the live feed, not on chain yet">
+            {feed.homeGoals}<span>–</span>{feed.awayGoals}
           </div>
         ) : open && onPick ? (
           <div className="score-pick">

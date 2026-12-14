@@ -75,7 +75,7 @@ export async function connect(): Promise<string> {
   return ensureNetwork(adena);
 }
 
-async function call(caller: string, func: string, args: string[]): Promise<string | undefined> {
+export async function callRealm(caller: string, func: string, args: string[]): Promise<string | undefined> {
   const adena = wallet();
   const addr = await ensureNetwork(adena);
   if (addr !== caller) throw new Error("adena switched accounts: connect again");
@@ -99,6 +99,6 @@ async function call(caller: string, func: string, args: string[]): Promise<strin
 export const pickArgs = (matchId: number, home: number, away: number) => [String(matchId), String(home), String(away)];
 
 export const sendPick = (caller: string, matchId: number, home: number, away: number) =>
-  call(caller, "Pick", pickArgs(matchId, home, away));
+  callRealm(caller, "Pick", pickArgs(matchId, home, away));
 
-export const sendName = (caller: string, name: string) => call(caller, "SetName", [name]);
+export const sendName = (caller: string, name: string) => callRealm(caller, "SetName", [name]);
