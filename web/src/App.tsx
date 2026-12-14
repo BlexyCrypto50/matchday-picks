@@ -12,6 +12,18 @@ import { Ticker } from "./components/Ticker";
 type Toast = { text: string; tone: "ok" | "err" } | null;
 
 export function App() {
+  // adena injects itself after the page loads, so look again for a few seconds.
+  const [adenaReady, setAdenaReady] = useState(hasAdena());
+  useEffect(() => {
+    if (adenaReady) return;
+    let tries = 0;
+    const t = setInterval(() => {
+      tries++;
+      if (hasAdena()) setAdenaReady(true);
+      if (hasAdena() || tries > 10) clearInterval(t);
+    }, 300);
+    return () => clearInterval(t);
+  }, [adenaReady]);
   const [summary, setSummary] = useState<Summary | null>(config.live ? null : demoSummary);
   const [weekNo, setWeekNo] = useState<number | null>(config.live ? null : 17);
   const [week, setWeek] = useState<Week | null>(config.live ? null : demoWeek);
@@ -62,6 +74,10 @@ export function App() {
   }, [toast]);
 
   async function onConnect() {
+    if (!hasAdena()) {
+      window.open("https://www.adena.app", "_blank", "noopener");
+      return;
+    }
     try {
       const addr = await connect();
       setMe(addr);
@@ -120,7 +136,7 @@ export function App() {
         ) : (
           <button className="btn btn-ink btn-sm" onClick={onConnect} disabled={!config.live}
             title={config.live ? "" : "the wallet connects once the realm is live"}>
-            {hasAdena() || !config.live ? "connect wallet" : "get adena"}
+            {adenaReady || !config.live ? "connect wallet" : "get adena"}
           </button>
         )}
       </nav>
