@@ -370,15 +370,15 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 .float .ball { width: 100%; height: 100%; display: block; filter: drop-shadow(0 14px 18px rgba(17,17,16,0.18)); }
 .f1 { width: 58px; height: 58px; right: 41%; top: 16%; --par: -0.18px; animation: floatA 9s ease-in-out infinite; }
 /* one ball rolls across the pitch: in from the left, a little hop past the middle, out on the right */
-.roller { position: absolute; left: -60px; bottom: 9%; width: 40px; height: 40px; z-index: 0; animation: rollAcross 16s linear infinite; }
+.roller { position: absolute; left: -60px; bottom: 16px; width: 36px; height: 36px; z-index: 0; animation: rollAcross 16s linear infinite; }
 .roller-spin { display: block; width: 100%; height: 100%; animation: rollSpin 16s linear infinite; }
 .roller .ball { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 12px rgba(17,17,16,0.22)); }
 @keyframes rollAcross {
-  0% { left: -60px; bottom: 9%; animation-timing-function: cubic-bezier(.3,.6,.5,1); }
-  34% { left: 38%; bottom: 9%; animation-timing-function: cubic-bezier(.2,.7,.4,1); }
-  40% { left: 45%; bottom: 17%; animation-timing-function: cubic-bezier(.6,0,.8,.4); }
-  46% { left: 52%; bottom: 9%; animation-timing-function: cubic-bezier(.4,0,.7,.6); }
-  78%, 100% { left: calc(100% + 60px); bottom: 9%; }
+  0% { left: -60px; bottom: 16px; animation-timing-function: cubic-bezier(.3,.6,.5,1); }
+  34% { left: 38%; bottom: 16px; animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+  40% { left: 45%; bottom: 56px; animation-timing-function: cubic-bezier(.6,0,.8,.4); }
+  46% { left: 52%; bottom: 16px; animation-timing-function: cubic-bezier(.4,0,.7,.6); }
+  78%, 100% { left: calc(100% + 60px); bottom: 16px; }
 }
 @keyframes rollSpin {
   0% { transform: rotate(0deg); }
