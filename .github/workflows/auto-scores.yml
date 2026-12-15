@@ -8,7 +8,7 @@ name: auto scores
 on:
   schedule:
     # minute 3, 13, 23 ... keeps clear of the busy top of the hour on github
-    - cron: "3-59/10 * * * *"
+    - cron: "5,15,25,35,45,55 * * * *"
   workflow_dispatch:
 
 permissions:
