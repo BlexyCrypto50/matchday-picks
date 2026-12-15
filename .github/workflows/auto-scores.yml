@@ -72,3 +72,4 @@ jobs:
           unset GNO_BOT_MNEMONIC
           node scripts/auto-scores.mjs --send
           rm -rf "$GNOKEY_HOME"
+# schedule registration refresh
