@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { burst } from "../motion";
 import { countdown, kickoffText } from "../format";
 import type { Match, PlayerPick } from "../types";
@@ -23,6 +23,13 @@ export function MatchCard({ match, now, mine, onPick, featured, index = 0, live 
   const [home, setHome] = useState(mine?.home ?? 1);
   const [away, setAway] = useState(mine?.away ?? 1);
   const [busy, setBusy] = useState(false);
+  // saved picks load after the card mounts (once the wallet connects), so show
+  // them in the steppers when they arrive instead of the 1–1 starting value.
+  useEffect(() => {
+    if (!mine) return;
+    setHome(mine.home);
+    setAway(mine.away);
+  }, [mine?.home, mine?.away]);
   const open = match.status === "scheduled" && now < match.kickoff;
   const final = match.status === "final";
 

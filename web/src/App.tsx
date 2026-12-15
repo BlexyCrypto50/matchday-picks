@@ -75,6 +75,18 @@ export function App() {
     setMyPicks(map);
   }, []);
 
+  // keep the fixtures, table and your own points current while the page is open,
+  // so results that land on chain show up without a reload.
+  useEffect(() => {
+    if (!config.live) return;
+    const t = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      refresh();
+      if (me) loadMine(me).catch(() => {});
+    }, 60_000);
+    return () => clearInterval(t);
+  }, [refresh, loadMine, me]);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 5000);

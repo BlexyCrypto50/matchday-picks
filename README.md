@@ -51,7 +51,7 @@ admin calls (the key that deploys the realm is the admin):
 
 ranking: points, then exact scores, then who joined first. players level on points and exact scores share a rank.
 
-individual picks stay hidden until kickoff, so nobody can copy the crowd. before kickoff you only see the home / draw / away split.
+match pages hide individual picks until kickoff. before kickoff they show only the crowd: the home / draw / away split and the most picked scorelines. picks are stored on chain, so they are public data: each player's own page (`:player/<address>`) lists their picks, and that is how the site shows you yours.
 
 ### gnoweb pages
 
