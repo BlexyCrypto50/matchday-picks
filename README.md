@@ -12,7 +12,7 @@ nothing is staked and nothing is paid out. it costs players only the gas for a p
 - **realm on gnoweb:** https://onyx.testnets.gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday
 - **realm path:** `gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday`
 - **network:** onyx testnet, chain id `onyx-1`
-- **admin dashboard:** https://matchday-picks.vercel.app/#/admin (anyone can look, only the admin can change things)
+- **admin dashboard:** https://matchday-picks.vercel.app/#/admin (opens only for the admin address in adena)
 
 premier league matchweek 17 (dec 19 to 21) is loaded. connect adena, pick a scoreline and lock it in before kickoff.
 
@@ -108,7 +108,7 @@ club crests come from the same source, matched by team name in `web/src/teams.ts
 
 ## admin dashboard
 
-open `#/admin` on the site. it shows each fixture's on-chain state next to the live feed, and lets the admin enter or correct a result, move or void a match, add a fixture, set the current week and title a week.
+open `#/admin` on the site and connect adena with the admin address (any other address sees a locked page, and the realm rejects admin calls from any other address anyway). it shows each fixture's on-chain state next to the live feed, and lets the admin enter or correct a result, move or void a match, add a fixture, set the current week and title a week.
 
 every action can be done two ways:
 

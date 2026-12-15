@@ -1,7 +1,8 @@
-// the admin dashboard at #/admin. anyone can open it and see the state of the
-// league; only the realm's admin address can change anything. the admin signs
-// either with adena (when adena holds the admin address) or by pasting the
-// gnokey command shown for each action into their own terminal.
+// the admin dashboard at #/admin. it only opens once adena connects with the
+// realm's admin address, read from chain; everyone else sees a locked page.
+// that lock is for looks: the real guard is the realm itself, which rejects
+// every admin call that isn't signed by the admin address. the admin signs
+// with adena or by pasting the gnokey command shown for each action.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { callRealm, connect, hasAdena } from "./adena";
 import { chain } from "./chain";
@@ -120,8 +121,7 @@ export function Admin() {
 
   const act = (func: string, args: string[]) => ({ func, args, keyName, isAdmin, sign });
 
-  return (
-    <>
+  const nav = (
       <nav className="nav" aria-label="main">
         <a href="#top" className="brand" onClick={(e) => (e.preventDefault(), (location.hash = ""))}>
           <span className="brand-mark" aria-hidden="true" />
@@ -137,6 +137,49 @@ export function Admin() {
           <button className="btn btn-ink btn-sm" onClick={onConnect} disabled={!config.live}>connect wallet</button>
         )}
       </nav>
+  );
+
+  if (!isAdmin) {
+    const checking = !!me && !summary;
+    return (
+      <>
+        {nav}
+        <main className="admin admin-locked" id="top">
+          <div className="lock-card">
+            <span className="lock-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+              </svg>
+            </span>
+            <span className="eyebrow">admin only</span>
+            <h1>this page is for the <em>league admin</em></h1>
+            {checking ? (
+              <p className="muted">checking your address against the realm…</p>
+            ) : me ? (
+              <p className="muted">
+                <span className="num">{shortAddr(me)}</span> isn't the admin address on chain, so the dashboard stays locked.
+                the realm rejects admin calls from any other address too.
+              </p>
+            ) : (
+              <p className="muted">connect adena with the admin address to open the dashboard.</p>
+            )}
+            <div className="hero-cta">
+              {!me && (
+                <button className="btn btn-ink" onClick={onConnect} disabled={!config.live}>
+                  {hasAdena() || !config.live ? "connect wallet" : "get adena"}
+                </button>
+              )}
+              <a className="btn btn-ghost" href="#" onClick={(e) => (e.preventDefault(), (location.hash = ""))}>back to the game</a>
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {nav}
 
       <main className="admin" id="top">
         <header className="admin-head">

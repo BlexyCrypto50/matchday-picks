@@ -157,14 +157,17 @@ export function App() {
         <section className="hero">
           <div className="hero-frame">
             <div className="hero-pitch" aria-hidden="true">
+              <span className="pitch-border" />
+              <span className="pitch-box"><span className="pitch-box-inner" /><span className="pitch-spot" /></span>
               <svg className="pitch-lines" viewBox="0 0 520 520" preserveAspectRatio="xMidYMid meet">
+                <line x1="260" y1="-1200" x2="260" y2="1720" />
                 <circle cx="260" cy="260" r="200" pathLength="1" />
                 <circle cx="260" cy="260" r="6" className="spotdot" />
               </svg>
             </div>
             <div className="hero-balls" aria-hidden="true">
               <span className="float f1"><Ball /></span>
-              <span className="float f2"><Ball /></span>
+              <span className="roller"><span className="roller-spin"><Ball /></span></span>
               <span className="float f3"><Ball /></span>
             </div>
             <div className="hero-copy">
@@ -317,8 +320,7 @@ export function App() {
         <div className="footer-links">
           <a href={config.repo} target="_blank" rel="noreferrer">source on github ↗</a>
           <a href={gnowebUrl("rules")} target="_blank" rel="noreferrer">rules on gnoweb ↗</a>
-          <a href="#/admin">admin</a>
-          <span className="muted">built on gno.land</span>
+             <span className="muted">built on gno.land</span>
         </div>
         <div className="wordmark" aria-hidden="true" data-reveal="">
           {"matchday".split("").map((ch, i) => <span key={i} style={d(i)}>{ch}</span>)}
