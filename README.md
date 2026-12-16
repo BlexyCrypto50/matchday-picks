@@ -9,12 +9,12 @@ nothing is staked and nothing is paid out. it costs players only the gas for a p
 ## try it
 
 - **site:** https://matchday-picks.vercel.app (picks are signed with the [adena](https://adena.app) wallet)
-- **realm on gnoweb:** https://onyx.testnets.gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday
+- **realm on gnoweb:** https://gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday
 - **realm path:** `gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday`
-- **network:** onyx testnet, chain id `onyx-1`
+- **network:** gno.land mainnet, chain id `gnoland-1` (first built and tested on onyx testnet, `onyx-1`, at the same path)
 - **admin dashboard:** https://matchday-picks.vercel.app/#/admin (opens only for the admin address in adena)
 
-premier league matchweek 17 (dec 19 to 21) is loaded. connect adena, pick a scoreline and lock it in before kickoff.
+the dec 19 to 21 premier league fixtures are loaded (listed as week 17). connect adena on gno.land mainnet, pick a scoreline and lock it in before kickoff. a pick is a real mainnet transaction, so the wallet needs a little gnot for gas.
 
 ## what's in here
 
@@ -128,15 +128,17 @@ gnokey list                             # copy matchday-bot's "pub: gpub1..." va
 gnokey maketx session create \
   -pubkey <matchday-bot gpub1...> \
   -allow-paths vm/exec:gno.land/r/<your address>/matchday \
-  -spend-limit 30000000ugnot -spend-period 2592000 -expires-at 4w \
+  -spend-limit 15000000ugnot -spend-period 2592000 -expires-at 4w \
   -gas-fee 1000000ugnot -gas-wanted 20000000 \
-  -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 \
+  -broadcast -chainid gnoland-1 -remote https://rpc.gno.land:443 \
   mykey
 ```
 
-`mykey` is the realm's admin key. the session lets the bot key call this realm as the admin and nothing else, pay at most 30 gnot of gas in 30 days from the admin's balance, and it stops after 4 weeks. revoke it any time with `gnokey maketx session revoke`.
+`mykey` is the realm's admin key. the session lets the bot key call this realm as the admin and nothing else, pay at most 15 gnot of gas in 30 days (each result costs up to 1 gnot) from the admin's balance, and it stops after 4 weeks. revoke it any time with `gnokey maketx session revoke`.
 
-then on github: **settings → secrets and variables → actions → new repository secret**, name `GNO_BOT_MNEMONIC`, value the 24 words. the next run signs on its own. for another realm or mainnet, add repository variables `MATCHDAY_REALM` and `MATCHDAY_NETWORK` (`mainnet`).
+then on github: **settings → secrets and variables → actions → new repository secret**, name `GNO_BOT_MNEMONIC`, value the 24 words (keep the old one if you reuse the same bot key). on mainnet the bot also waits for a go-ahead, so it never spends gnot before its session exists: under **variables**, add `MATCHDAY_BOT` with the value `on`. remove it, or set it to `off`, to stop the bot sending.
+
+the workflow runs on mainnet against `gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday` by default. for another realm or the testnet, add repository variables `MATCHDAY_REALM` and `MATCHDAY_NETWORK` (`testnet`); on testnet `MATCHDAY_BOT` isn't needed.
 
 run it by hand: `REALM_PATH=gno.land/r/<addr>/matchday node scripts/auto-scores.mjs` (add `--send` to sign with your local `matchday-bot` key).
 

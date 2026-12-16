@@ -2,7 +2,9 @@
 # realm and enter the final score of every finished match.
 #
 # without the GNO_BOT_MNEMONIC secret it only checks and lists what it would
-# send. see the readme, "auto scores", for setting up the bot key.
+# send. on mainnet it also only checks until the repository variable
+# MATCHDAY_BOT is set to "on", so it never spends mainnet gnot before the
+# bot's mainnet session exists. see the readme, "auto scores".
 name: auto scores
 
 on:
@@ -19,10 +21,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NETWORK: ${{ vars.MATCHDAY_NETWORK || 'testnet' }}
+  NETWORK: ${{ vars.MATCHDAY_NETWORK || 'mainnet' }}
   REALM_PATH: ${{ vars.MATCHDAY_REALM || 'gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday' }}
   GNO_VERSION: v1.8.1
-  HAS_KEY: ${{ secrets.GNO_BOT_MNEMONIC != '' }}
+  # signs only with a key, and on mainnet only once MATCHDAY_BOT is "on"
+  HAS_KEY: ${{ secrets.GNO_BOT_MNEMONIC != '' && ((vars.MATCHDAY_NETWORK || 'mainnet') != 'mainnet' || vars.MATCHDAY_BOT == 'on') }}
 
 jobs:
   scores:
@@ -38,6 +41,11 @@ jobs:
       - name: check the feed against the chain
         id: plan
         run: node scripts/auto-scores.mjs
+
+      - name: say why nothing is sent
+        if: steps.plan.outputs.todo != '0' && env.HAS_KEY != 'true'
+        run: |
+          echo "::notice::not sending: add the GNO_BOT_MNEMONIC secret, and on mainnet set the repository variable MATCHDAY_BOT to on (see the readme, auto scores)"
 
       - name: restore gnokey
         if: steps.plan.outputs.todo != '0' && env.HAS_KEY == 'true'
