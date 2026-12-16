@@ -134,11 +134,13 @@ gnokey maketx session create \
   mykey
 ```
 
-`mykey` is the realm's admin key. the session lets the bot key call this realm as the admin and nothing else, pay at most 15 gnot of gas in 30 days (each result costs up to 1 gnot) from the admin's balance, and it stops after 4 weeks. revoke it any time with `gnokey maketx session revoke`.
+`mykey` is the realm's admin key. the session lets the bot key call this realm as the admin and nothing else, pay at most 15 gnot in 30 days from the admin's balance (each result costs a little over 1 gnot: the 1 gnot gas fee plus a small storage deposit, so about 12 results), and it stops after 4 weeks. revoke it any time with `gnokey maketx session revoke`.
 
 then on github: **settings → secrets and variables → actions → new repository secret**, name `GNO_BOT_MNEMONIC`, value the 24 words (keep the old one if you reuse the same bot key). on mainnet the bot also waits for a go-ahead, so it never spends gnot before its session exists: under **variables**, add `MATCHDAY_BOT` with the value `on`. remove it, or set it to `off`, to stop the bot sending.
 
 the workflow runs on mainnet against `gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday` by default. for another realm or the testnet, add repository variables `MATCHDAY_REALM` and `MATCHDAY_NETWORK` (`testnet`); on testnet `MATCHDAY_BOT` isn't needed.
+
+to check the bot before a match ends, run **actions → bot check → run workflow**. it recovers the bot key from `GNO_BOT_MNEMONIC`, reads the bot's session under the admin on chain (allowed paths, expiry, gas left) and dry runs one admin-only call, `SetCurrentWeek` with the week it already is, through that session with `gnokey -simulate only`. nothing is broadcast, the realm doesn't change and no gnot is spent. it ends with `result: PASS` or names what failed.
 
 run it by hand: `REALM_PATH=gno.land/r/<addr>/matchday node scripts/auto-scores.mjs` (add `--send` to sign with your local `matchday-bot` key).
 

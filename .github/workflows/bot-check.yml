@@ -1,0 +1,80 @@
+# bot check: run by hand (actions → bot check → run workflow) to prove the
+# score bot can enter results, without sending anything.
+#
+# it recovers the bot key from the GNO_BOT_MNEMONIC secret, reads the bot's
+# session under the realm admin on chain, and dry runs one admin-only call
+# through that session with gnokey's "-simulate only". nothing is broadcast,
+# the realm doesn't change and no gnot is spent. see scripts/bot-check.mjs.
+#
+# it uses the same network, realm and gnokey version as the auto scores
+# workflow, and leaves that workflow alone.
+name: bot check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-check
+  cancel-in-progress: false
+
+env:
+  NETWORK: ${{ vars.MATCHDAY_NETWORK || 'mainnet' }}
+  REALM_PATH: ${{ vars.MATCHDAY_REALM || 'gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday' }}
+  GNO_VERSION: v1.8.1
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: the secret is there
+        env:
+          HAS_SECRET: ${{ secrets.GNO_BOT_MNEMONIC != '' }}
+        run: |
+          if [ "$HAS_SECRET" != "true" ]; then
+            echo "::error::the GNO_BOT_MNEMONIC secret is missing (settings, secrets and variables, actions)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: restore gnokey
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/gnobin
+          key: gnokey-${{ env.GNO_VERSION }}
+
+      - uses: actions/setup-go@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          go-version: "1.25"
+
+      - name: build gnokey
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/gnobin
+          git clone -q --depth 1 -b "$GNO_VERSION" https://github.com/gnolang/gno.git "$RUNNER_TEMP/gno-src"
+          cd "$RUNNER_TEMP/gno-src" && go build -o ~/gnobin/gnokey ./gno.land/cmd/gnokey
+
+      - name: check the bot key, its session and a dry run
+        env:
+          GNO_BOT_MNEMONIC: ${{ secrets.GNO_BOT_MNEMONIC }}
+        run: |
+          export GNOKEY="$HOME/gnobin/gnokey" GNOKEY_HOME="$RUNNER_TEMP/gnokeys" KEY_NAME=matchday-bot
+          export KEY_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$KEY_PASSWORD"
+          printf '%s\n%s\n%s\n' "$GNO_BOT_MNEMONIC" "$KEY_PASSWORD" "$KEY_PASSWORD" \
+            | "$GNOKEY" add -home "$GNOKEY_HOME" -insecure-password-stdin --recover "$KEY_NAME" > /dev/null 2>&1 || true
+          unset GNO_BOT_MNEMONIC
+          status=0
+          node scripts/bot-check.mjs || status=$?
+          rm -rf "$GNOKEY_HOME"
+          exit $status
