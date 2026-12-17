@@ -2,9 +2,9 @@
 
 a free football prediction league that lives in a gno.land realm.
 
-pick a scoreline for each match before kickoff. an exact score earns **3 points**, the right result (home win, draw or away win) earns **1**. picks lock on chain at kickoff, an admin enters the final score, and the realm scores every pick at once. the leaderboard renders straight in gnoweb.
+pick a scoreline for each match before kickoff. an exact score earns **3 points**, the right result (home win, draw or away win) earns **1**. picks lock on chain at kickoff, a score bot enters the final score (the admin can enter or correct it by hand), and the realm scores every pick at once. the leaderboard renders straight in gnoweb.
 
-nothing is staked and nothing is paid out. it costs players only the gas for a pick.
+nothing is staked and nothing is paid out. it costs players only the network fee for a pick, which the site sets at 1 gnot.
 
 ## try it
 
@@ -14,15 +14,15 @@ nothing is staked and nothing is paid out. it costs players only the gas for a p
 - **network:** gno.land mainnet, chain id `gnoland-1` (first built and tested on onyx testnet, `onyx-1`, at the same path)
 - **admin dashboard:** https://matchday-picks.vercel.app/#/admin (opens only for the admin address in adena)
 
-the dec 19 to 21 premier league fixtures are loaded (listed as week 17). connect adena on gno.land mainnet, pick a scoreline and lock it in before kickoff. a pick is a real mainnet transaction, so the wallet needs a little gnot for gas.
+the dec 19 to 21 premier league fixtures are loaded (listed as week 17). connect adena on gno.land mainnet, pick a scoreline and lock it in before kickoff. a pick is a real mainnet transaction that the site sends with a 1 gnot network fee, so the wallet needs a little over 1 gnot.
 
 ## what's in here
 
 ```
 realm/      the gno realm: state, scoring, admin calls, gnoweb pages, json api, tests
 scripts/    deploy the realm, load fixtures and enter results with your own gnokey,
-            plus auto-scores.mjs, the job that enters full-time scores
-.github/    the auto scores workflow (runs every 10 minutes on github actions)
+            plus auto-scores.mjs (enters full-time scores) and bot-check.mjs
+.github/    the auto scores workflow (scheduled every 10 minutes) and the bot check workflow
 fixtures/   premier league matchweek 17 (dec 19 to 21) as csv
 web/        the frontend (vite, react, typescript), deployed on vercel
 docs/       the design direction
@@ -117,7 +117,7 @@ every action can be done two ways:
 
 ## auto scores
 
-`.github/workflows/auto-scores.yml` runs every 10 minutes. it reads the realm's fixtures, checks espn's scoreboard, and sends `SetResult` for every match espn marks as full time. it never overwrites a result already on chain, and leaves postponed or abandoned matches to the admin (the run summary lists them).
+`.github/workflows/auto-scores.yml` is scheduled every 10 minutes. github often runs frequent schedules late or skips some, so on a matchday you can also start it by hand (**actions → auto scores → run workflow**) or enter a result from the admin dashboard. it reads the realm's fixtures, checks espn's scoreboard, and sends `SetResult` for every match espn marks as full time. it never overwrites a result already on chain, and leaves postponed or abandoned matches to the admin (the run summary lists them).
 
 without a key it only checks and lists what it would send. to let it sign, give it its own key, limited by a gno **session** to this realm only:
 
@@ -140,9 +140,9 @@ then on github: **settings → secrets and variables → actions → new reposit
 
 the workflow runs on mainnet against `gno.land/r/g1pafvtgd3n3n6027g9xcl2x72dy2eza3dehpv4y/matchday` by default. for another realm or the testnet, add repository variables `MATCHDAY_REALM` and `MATCHDAY_NETWORK` (`testnet`); on testnet `MATCHDAY_BOT` isn't needed.
 
-to check the bot before a match ends, run **actions → bot check → run workflow**. it recovers the bot key from `GNO_BOT_MNEMONIC`, reads the bot's session under the admin on chain (allowed paths, expiry, gas left) and dry runs one admin-only call, `SetCurrentWeek` with the week it already is, through that session with `gnokey -simulate only`. nothing is broadcast, the realm doesn't change and no gnot is spent. it ends with `result: PASS` or names what failed.
+to check the bot before a match ends, run **actions → bot check → run workflow**. it recovers the bot key from `GNO_BOT_MNEMONIC`, reads the bot's session under the admin on chain (allowed paths, expiry, gas left) and dry runs one admin-only call, `SetCurrentWeek` with the week it already is, through that session with `gnokey -simulate only`. nothing is broadcast, the realm doesn't change and no gnot is spent. it ends with `result: PASS` or names what failed. the dry run proves the key, the session and admin access; it doesn't run `SetResult` itself, so the first real result is the first time the bot pays a storage deposit through the session.
 
-run it by hand: `REALM_PATH=gno.land/r/<addr>/matchday node scripts/auto-scores.mjs` (add `--send` to sign with your local `matchday-bot` key).
+run it by hand: `NETWORK=mainnet REALM_PATH=gno.land/r/<addr>/matchday node scripts/auto-scores.mjs` (add `--send` to sign with your local `matchday-bot` key). the scripts default to the testnet when `NETWORK` isn't set; the workflows always set it.
 
 ## license
 

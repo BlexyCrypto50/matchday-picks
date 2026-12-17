@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { connect, hasAdena, sendPick } from "./adena";
+import { ACCOUNT_SWITCHED, connect, hasAdena, sendPick } from "./adena";
 import { chain } from "./chain";
 import { config, gnowebUrl } from "./config";
 import { demoStandings, demoSummary, demoWeek } from "./demo";
@@ -124,7 +124,13 @@ export function App() {
       await Promise.all([refresh(), loadMine(addr)]);
       return true;
     } catch (e) {
-      setToast({ text: e instanceof Error ? e.message : String(e), tone: "err" });
+      const text = e instanceof Error ? e.message : String(e);
+      // a different adena account: forget the old one so "connect wallet" shows again.
+      if (text === ACCOUNT_SWITCHED) {
+        setMe("");
+        setMyPicks({});
+      }
+      setToast({ text, tone: "err" });
       return false;
     }
   }

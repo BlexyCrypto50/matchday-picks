@@ -4,7 +4,7 @@
 // every admin call that isn't signed by the admin address. the admin signs
 // with adena or by pasting the gnokey command shown for each action.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { callRealm, connect, hasAdena } from "./adena";
+import { ACCOUNT_SWITCHED, callRealm, connect, hasAdena } from "./adena";
 import { chain } from "./chain";
 import { config, gnowebUrl } from "./config";
 import { demoSummary, demoWeek } from "./demo";
@@ -115,7 +115,10 @@ export function Admin() {
       setToast({ text: `${func} sent${hash ? ` · ${hash.slice(0, 10)}…` : ""}`, tone: "ok" });
       await refresh();
     } catch (e) {
-      setToast({ text: e instanceof Error ? e.message : String(e), tone: "err" });
+      const text = e instanceof Error ? e.message : String(e);
+      // a different adena account: forget the old one so "connect wallet" shows again.
+      if (text === ACCOUNT_SWITCHED) setMe("");
+      setToast({ text, tone: "err" });
     }
   }
 

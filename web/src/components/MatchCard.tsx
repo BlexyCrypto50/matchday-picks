@@ -113,7 +113,7 @@ export function MatchCard({ match, now, mine, onPick, featured, index = 0, live 
         <span className="muted small">
           {match.picks > 0 ? (
             <>
-              <b className="num">{match.picks}</b> picks
+              <b className="num">{match.picks}</b> {match.picks === 1 ? "pick" : "picks"}
               {match.top[0] && (
                 <> · most picked <b className="num">{match.top[0].score}</b></>
               )}

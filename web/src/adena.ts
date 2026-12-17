@@ -75,10 +75,13 @@ export async function connect(): Promise<string> {
   return ensureNetwork(adena);
 }
 
+// thrown when adena now holds a different account from the one the page connected.
+export const ACCOUNT_SWITCHED = "adena switched accounts: connect again";
+
 export async function callRealm(caller: string, func: string, args: string[]): Promise<string | undefined> {
   const adena = wallet();
   const addr = await ensureNetwork(adena);
-  if (addr !== caller) throw new Error("adena switched accounts: connect again");
+  if (addr !== caller) throw new Error(ACCOUNT_SWITCHED);
   const res = await adena.DoContract({
     messages: [
       {

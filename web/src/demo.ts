@@ -8,7 +8,7 @@ const fixtures: [string, string, number][] = [
   ["AFC Bournemouth", "Coventry City", 1797692400],
   ["Leeds United", "Fulham", 1797692400],
   ["Manchester City", "Hull City", 1797692400],
-  ["Nottingham Forest", "Everton", 1797692400],
+  ["Nottingham Forest", "Everton", 1797775200],
   ["Liverpool", "Tottenham Hotspur", 1797701400],
   ["Brighton & Hove Albion", "Ipswich Town", 1797775200],
   ["Sunderland", "Crystal Palace", 1797775200],
